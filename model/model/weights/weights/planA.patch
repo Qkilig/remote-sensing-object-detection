@@ -1,0 +1,513 @@
+--- ultralytics/cfg/default.yaml
++++ ultralytics/cfg/default.yaml
+@@ -125,6 +125,12 @@
+ cutmix: 0.0 # (float) CutMix augmentation probability
+
+ copy_paste: 0.0 # (float) segmentation copy-paste probability
+
+ copy_paste_mode: flip # (str) copy-paste strategy for segmentation: flip or mixup
+
++rare_copy_paste: 0.0 # (float) rare-class & small-target biased Copy-Paste probability (detection)
+
++rare_power: 1.0 # (float) rarity weighting exponent: donor weight = (max_class_count/count)^rare_power
+
++rare_small_thr: 900.0 # (float) area (px^2) threshold: donor instances below get scale-up jitter (0 disables)
+
++rare_scale_range: [1.0, 1.5] # (list) (min, max) scale-up factors applied to small donor instances
+
++rare_ioa: 0.3 # (float) max intersection-over-area allowed vs existing instances when pasting
+
++rare_n_donors: 1 # (int) number of donor images per augmentation call
+
+ auto_augment: randaugment # (str) classification auto augmentation policy: randaugment, autoaugment, augmix
+
+ erasing: 0.4 # (float) random erasing probability for classification (0.0–1.0)
+
+ 
+
+--- ultralytics/data/augment.py
++++ ultralytics/data/augment.py
+@@ -2008,6 +2008,218 @@
+         return labels
+
+ 
+
+ 
+
++class RareCopyPaste(BaseMixTransform):
+
++    """Rare-class & small-target biased Copy-Paste for object detection (custom Plan-A).
+
++
+
++    Detection-friendly adaptation of Copy-Paste: pastes instances from another
+
++    (mosaic + affine processed) image into the current one, using bounding boxes
+
++    directly (no segments required, unlike the segmentation-only ``CopyPaste``).
+
++    Donor instances of rare classes are selected with higher probability (rarity
+
++    weights ``(max_count/count)^rare_power`` computed from the training-set class
+
++    distribution), and small donor instances (area < ``small_thr`` px) are up-scaled
+
++    by a random factor in ``scale_range`` before pasting — targeting small-object
+
++    classes such as QHS/MS. Pasting avoids overlap via an IoA threshold.
+
++
+
++    Args:
+
++        dataset: Training dataset providing ``labels`` and ``get_image_and_label``.
+
++        pre_transform: Transform applied to donor images before pasting.
+
++        p: Probability of applying this augmentation.
+
++        class_counts: Optional per-class instance counts; auto-computed from ``dataset`` if None.
+
++        rare_power: Rarity weighting exponent (0 disables rarity bias).
+
++        small_thr: Area (px^2) below which donor instances get scale-up jitter; 0 disables.
+
++        scale_range: (min, max) scale-up factors applied to small donor instances.
+
++        ioa_thr: Max IoA allowed between pasted and existing instances.
+
++        n_donors: Number of donor images per call.
+
++    """
+
++
+
++    def __init__(
+
++        self,
+
++        dataset=None,
+
++        pre_transform=None,
+
++        p: float = 0.5,
+
++        class_counts=None,
+
++        rare_power: float = 1.0,
+
++        small_thr: float = 0.0,
+
++        scale_range=(1.0, 1.5),
+
++        ioa_thr: float = 0.3,
+
++        n_donors: int = 1,
+
++    ) -> None:
+
++        super().__init__(dataset=dataset, pre_transform=pre_transform, p=p)
+
++        self.rare_power = max(0.0, float(rare_power))
+
++        self.small_thr = float(small_thr)
+
++        if isinstance(scale_range, str):  # accept CLI string like "1.0,1.5"
+
++            scale_range = [float(x) for x in scale_range.replace("(", "").replace(")", "").split(",")]
+
++        self.scale_range = (float(scale_range[0]), float(scale_range[1]))
+
++        self.ioa_thr = float(ioa_thr)
+
++        self.n_donors = max(1, int(n_donors))
+
++        if class_counts is None:
+
++            class_counts = self._count_classes(dataset)
+
++        counts = np.maximum(np.asarray(class_counts, dtype=np.float64), 1e-6)
+
++        self.nc = len(counts)
+
++        # Rarity weights: rarer classes get larger weights.
+
++        self.rare_w = (counts.max() / counts) ** self.rare_power if self.nc else np.ones(1)
+
++
+
++    @staticmethod
+
++    def _count_classes(dataset) -> list:
+
++        """Count per-class instances across ``dataset.labels``."""
+
++        counts = {}
+
++        if dataset is not None and getattr(dataset, "labels", None):
+
++            for lab in dataset.labels:
+
++                cls = np.asarray(lab.get("cls", []))
+
++                if cls.size == 0:
+
++                    continue
+
++                for c in cls.reshape(-1).astype(int):
+
++                    counts[c] = counts.get(c, 0) + 1
+
++        nc = max(counts.keys()) + 1 if counts else 0
+
++        return [counts.get(i, 0) for i in range(nc)]
+
++
+
++    def __call__(self, labels: dict[str, Any]) -> dict[str, Any]:
+
++        """Apply the biased Copy-Paste augmentation."""
+
++        if self.p <= 0 or random.uniform(0, 1) > self.p:
+
++            return labels
+
++        params = self.get_params(labels)
+
++        if not params or not params["donors"]:
+
++            labels.pop("mix_labels", None)
+
++            return labels
+
++        labels = self.apply_image(labels, params)
+
++        labels = self.apply_instances(labels, params)
+
++        labels.pop("mix_labels", None)
+
++        return labels
+
++
+
++    def get_params(self, labels: dict[str, Any]) -> dict[str, Any]:
+
++        """Select donor instances (rare-class & small-target biased) and compute paste parameters."""
+
++        h, w = labels["img"].shape[:2]
+
++        instances = deepcopy(labels["instances"])
+
++        instances.convert_bbox(format="xyxy")
+
++        instances.denormalize(w, h)
+
++
+
++        donors = []
+
++        for _ in range(self.n_donors):
+
++            donor = self.dataset.get_image_and_label(self.get_indexes())
+
++            if self.pre_transform is not None:
+
++                donor = self.pre_transform(donor)
+
++            labels.setdefault("mix_labels", []).append(donor)
+
++
+
++            instances2 = deepcopy(donor["instances"])
+
++            instances2.convert_bbox(format="xyxy")
+
++            instances2.denormalize(w, h)
+
++            cls2 = np.asarray(donor.get("cls", [])).reshape(-1).astype(int)
+
++            if len(instances2) == 0 or len(cls2) != len(instances2):
+
++                continue
+
++
+
++            # Candidate filter: donor instances must not overlap existing instances.
+
++            ioa = bbox_ioa(instances2.bboxes, instances.bboxes)
+
++            cand = np.nonzero((ioa < self.ioa_thr).all(1))[0]
+
++            if len(cand) == 0:
+
++                continue
+
++
+
++            # Selection weights: rarity bias (+ upweight small targets).
+
++            wcls = self.rare_w[cls2[cand]] if self.nc else np.ones(len(cand))
+
++            boxes = instances2.bboxes[cand]
+
++            areas = (boxes[:, 2] - boxes[:, 0]) * (boxes[:, 3] - boxes[:, 1])
+
++            if self.small_thr > 0:
+
++                small = areas < self.small_thr
+
++                wcls = wcls * np.where(small, 2.0, 1.0)
+
++            probs = wcls / wcls.sum()
+
++
+
++            k = min(max(1, int(round(self.p * len(cand)))), len(cand))
+
++            avail = np.arange(len(cand))
+
++            pcur = probs.copy()
+
++            sel, sc = [], []
+
++            while len(sel) < k and len(avail) > 0:
+
++                if pcur.sum() <= 0:
+
++                    pcur = np.ones(len(avail)) / len(avail)
+
++                pos = int(np.random.choice(len(avail), p=pcur / pcur.sum()))
+
++                j = int(cand[avail[pos]])
+
++                ok = True
+
++                if sel:  # also avoid overlap among pasted instances
+
++                    ioa_sel = bbox_ioa(instances2.bboxes[[j]], instances2.bboxes[sel])
+
++                    if (ioa_sel > self.ioa_thr).any():
+
++                        ok = False
+
++                if ok:
+
++                    sel.append(j)
+
++                    x1, y1, x2, y2 = instances2.bboxes[j]
+
++                    if self.small_thr > 0 and (x2 - x1) * (y2 - y1) < self.small_thr:
+
++                        sc.append(random.uniform(*self.scale_range))
+
++                    else:
+
++                        sc.append(1.0)
+
++                avail = np.delete(avail, pos)
+
++                pcur = np.delete(pcur, pos)
+
++            if sel:
+
++                donors.append((donor["img"], instances2, cls2, sel, sc))
+
++
+
++        return {"instances": instances, "donors": donors}
+
++
+
++    def apply_image(self, labels: dict[str, Any], params: dict[str, Any] | None = None) -> dict[str, Any]:
+
++        """Paste selected donor patches (with scale-up jitter) into the image."""
+
++        im = labels["img"].copy()
+
++        h, w = im.shape[:2]
+
++        for donor_img, instances2, _cls2, sel, sc in params["donors"]:
+
++            for j, s in zip(sel, sc):
+
++                x1, y1, x2, y2 = instances2.bboxes[j]
+
++                x1, y1, x2, y2 = int(x1), int(y1), int(x2), int(y2)
+
++                m = 2  # small margin around the box for context
+
++                x1c, y1c = max(x1 - m, 0), max(y1 - m, 0)
+
++                x2c, y2c = min(x2 + m, w), min(y2 + m, h)
+
++                crop = donor_img[y1c:y2c, x1c:x2c]
+
++                if crop.size == 0:
+
++                    continue
+
++                if s != 1.0:
+
++                    crop = cv2.resize(crop, None, fx=s, fy=s, interpolation=cv2.INTER_LINEAR)
+
++                ch, cw = crop.shape[:2]
+
++                cx, cy = (x1 + x2) / 2.0, (y1 + y2) / 2.0
+
++                xa, ya = int(round(cx - cw / 2.0)), int(round(cy - ch / 2.0))
+
++                if xa < 0:
+
++                    crop = crop[:, -xa:]
+
++                    xa = 0
+
++                if ya < 0:
+
++                    crop = crop[-ya:]
+
++                    ya = 0
+
++                if xa + crop.shape[1] > w:
+
++                    crop = crop[:, : w - xa]
+
++                if ya + crop.shape[0] > h:
+
++                    crop = crop[: h - ya, :]
+
++                if crop.size == 0:
+
++                    continue
+
++                im[ya : ya + crop.shape[0], xa : xa + crop.shape[1]] = crop
+
++        labels["img"] = im
+
++        return labels
+
++
+
++    def apply_instances(self, labels: dict[str, Any], params: dict[str, Any] | None = None) -> dict[str, Any]:
+
++        """Append pasted boxes (scaled) and classes, keeping instances normalized."""
+
++        h, w = labels["img"].shape[:2]
+
++        instances = params["instances"]
+
++        cls = labels["cls"]
+
++        for _donor_img, instances2, cls2, sel, sc in params["donors"]:
+
++            for j, s in zip(sel, sc):
+
++                x1, y1, x2, y2 = instances2.bboxes[j]
+
++                cx, cy = (x1 + x2) / 2.0, (y1 + y2) / 2.0
+
++                nw, nh = (x2 - x1) * s, (y2 - y1) * s
+
++                bx1, by1 = max(0.0, cx - nw / 2.0), max(0.0, cy - nh / 2.0)
+
++                bx2, by2 = min(float(w), cx + nw / 2.0), min(float(h), cy + nh / 2.0)
+
++                if bx2 - bx1 < 1 or by2 - by1 < 1:
+
++                    continue
+
++                seg = None
+
++                if instances.segments is not None:  # keep segments-compatible (detection: empty (0,1000,2))
+
++                    seg = np.zeros((1, instances.segments.shape[1], 2), dtype=np.float32)
+
++                new_inst = Instances(
+
++                    np.array([[bx1, by1, bx2, by2]], dtype=np.float32),
+
++                    segments=seg,
+
++                    bbox_format="xyxy",
+
++                    normalized=False,
+
++                )
+
++                instances = Instances.concatenate((instances, new_inst), axis=0)
+
++                cls_dtype = cls.dtype
+
++                add_cls = np.asarray([cls2[j]], dtype=cls_dtype)
+
++                if cls.ndim == 2:
+
++                    add_cls = add_cls.reshape(-1, 1)
+
++                cls = np.concatenate((cls, add_cls), axis=0)
+
++        instances.normalize(w, h)
+
++        labels["instances"] = instances
+
++        labels["cls"] = cls
+
++        return labels
+
++
+
++
+
+ class Albumentations(BaseTransform):
+
+     """Albumentations transformations for image augmentation.
+
+ 
+
+@@ -2753,6 +2965,21 @@
+                 mode=hyp.copy_paste_mode,
+
+             )
+
+         )
+
++
+
++    # Custom Plan-A: rare-class & small-target biased Copy-Paste for detection.
+
++    if getattr(hyp, "rare_copy_paste", 0.0) > 0.0:
+
++        pre_transform.append(
+
++            RareCopyPaste(
+
++                dataset,
+
++                pre_transform=Compose([Mosaic(dataset, imgsz=imgsz, p=hyp.mosaic), affine]),
+
++                p=hyp.rare_copy_paste,
+
++                rare_power=getattr(hyp, "rare_power", 1.0),
+
++                small_thr=getattr(hyp, "rare_small_thr", 0.0),
+
++                scale_range=getattr(hyp, "rare_scale_range", [1.0, 1.5]),
+
++                ioa_thr=getattr(hyp, "rare_ioa", 0.3),
+
++                n_donors=int(getattr(hyp, "rare_n_donors", 1)),
+
++            )
+
++        )
+
+     flip_idx = dataset.data.get("flip_idx", [])  # for keypoints augmentation
+
+     if getattr(dataset, "use_keypoints", False):
+
+         kpt_shape = dataset.data.get("kpt_shape", None)
+
+# NOTE: ultralytics/cfg/__init__.py 手动修改 3 处:
+#   1. CFG_FRACTION_KEYS 的 'copy_paste' 之后加 'rare_copy_paste'
+#   2. CFG_FLOAT_KEYS 的 'shear' 之后加 'rare_power', 'rare_small_thr', 'rare_ioa'
+#   3. CFG_INT_KEYS 的 'save_period' 之后加 'rare_n_donors'

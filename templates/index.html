@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YOLO11 遥感目标检测测试平台</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- 顶部标题 -->
+        <header>
+            <div class="logo">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+                    <circle cx="16" cy="16" r="14" stroke="#00d4ff" stroke-width="2" fill="none"/>
+                    <circle cx="16" cy="16" r="4" fill="#00d4ff"/>
+                    <ellipse cx="16" cy="8" rx="8" ry="3" stroke="#00d4ff" stroke-width="1.5" fill="none"/>
+                    <line x1="16" y1="12" x2="16" y2="20" stroke="#00d4ff" stroke-width="1.5"/>
+                </svg>
+                <h1>遥感目标检测测试平台</h1>
+            </div>
+            <p class="subtitle">基于 YOLO11 的光学遥感卫星陆上目标检测识别系统</p>
+        </header>
+
+        <!-- 主内容区 -->
+        <main>
+            <!-- 左侧：上传与配置 -->
+            <section class="panel left-panel">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">
+                        <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+                            <path d="M24 32V16M24 16L18 22M24 16L30 22" stroke="#666" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M40 28V36C40 38.2 38.2 40 36 40H12C9.8 40 8 38.2 8 36V28" stroke="#666" stroke-width="2.5" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <p class="upload-text">点击或拖拽上传遥感影像</p>
+                    <p class="upload-hint">支持 JPG / PNG，最大 20MB</p>
+                    <input type="file" id="imageInput" accept=".jpg,.jpeg,.png" hidden>
+                </div>
+
+                <div class="config-section">
+                    <h3>推理配置</h3>
+                    <div class="config-row">
+                        <label>置信度阈值</label>
+                        <div class="slider-group">
+                            <input type="range" id="confSlider" min="0.05" max="0.95" step="0.05" value="0.25">
+                            <span id="confValue">0.25</span>
+                        </div>
+                    </div>
+                    <div class="config-row">
+                        <label>IoU 阈值</label>
+                        <div class="slider-group">
+                            <input type="range" id="iouSlider" min="0.05" max="0.95" step="0.05" value="0.45">
+                            <span id="iouValue">0.45</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn-detect" id="detectBtn" disabled>
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                        <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="2"/>
+                        <line x1="13.5" y1="13.5" x2="18" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    开始检测
+                </button>
+
+                <!-- 模型信息 -->
+                <div class="model-info">
+                    <div class="info-item">
+                        <span class="info-label">模型</span>
+                        <span class="info-value" id="modelName">YOLO11s</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">类别</span>
+                        <span class="info-value">25 类</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">设备</span>
+                        <span class="info-value" id="deviceInfo">GPU</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 右侧：结果展示 -->
+            <section class="panel right-panel">
+                <div class="result-area" id="resultArea">
+                    <div class="placeholder" id="placeholder">
+                        <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+                            <rect x="8" y="12" width="48" height="40" rx="4" stroke="#333" stroke-width="2" fill="none"/>
+                            <circle cx="26" cy="28" r="6" stroke="#333" stroke-width="2" fill="none"/>
+                            <path d="M8 44L24 32L34 40L44 28L56 44" stroke="#333" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                        <p>上传图片后点击 "开始检测"</p>
+                    </div>
+                    <div class="result-image" id="resultImage" style="display:none;">
+                        <img id="outputImage" alt="检测结果">
+                        <div class="image-overlay">
+                            <span id="imageSize"></span>
+                            <span id="inferenceMethod"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 检测统计 -->
+                <div class="stats-panel" id="statsPanel" style="display:none;">
+                    <div class="stats-header">
+                        <h3>检测结果</h3>
+                        <span class="total-badge" id="totalBadge">0</span>
+                    </div>
+                    <div class="stats-grid" id="statsGrid">
+                        <div class="stat-card ship">
+                            <div class="stat-icon">🚢</div>
+                            <div class="stat-info">
+                                <span class="stat-label">舰船</span>
+                                <span class="stat-number" id="shipCount">0</span>
+                            </div>
+                        </div>
+                        <div class="stat-card aircraft">
+                            <div class="stat-icon">✈️</div>
+                            <div class="stat-info">
+                                <span class="stat-label">飞机</span>
+                                <span class="stat-number" id="aircraftCount">0</span>
+                            </div>
+                        </div>
+                        <div class="stat-card vehicle">
+                            <div class="stat-icon">🚛</div>
+                            <div class="stat-info">
+                                <span class="stat-label">发射车</span>
+                                <span class="stat-number" id="vehicleCount">0</span>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 详细类别列表 -->
+                    <div class="detail-list" id="detailList"></div>
+                </div>
+            </section>
+        </main>
+
+        <!-- 加载遮罩 -->
+        <div class="loading-overlay" id="loadingOverlay" style="display:none;">
+            <div class="spinner"></div>
+            <p>正在推理中，请稍候...</p>
+        </div>
+    </div>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>

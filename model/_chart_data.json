@@ -1,0 +1,122 @@
+[
+  {
+    "name": "YOLO11m (文档改进)",
+    "dir": "weights15",
+    "mAP50": 0.94634,
+    "mAP50-95": 0.77792,
+    "Precision": 0.95872,
+    "Recall": 0.92639,
+    "epochs": 279,
+    "time_h": 10.7
+  },
+  {
+    "name": "YOLOv8m",
+    "dir": "weights12",
+    "mAP50": 0.94276,
+    "mAP50-95": 0.77458,
+    "Precision": 0.96126,
+    "Recall": 0.9237,
+    "epochs": 280,
+    "time_h": 7.4
+  },
+  {
+    "name": "YOLO11m (baseline)",
+    "dir": "weights1",
+    "mAP50": 0.93935,
+    "mAP50-95": 0.77006,
+    "Precision": 0.94653,
+    "Recall": 0.91904,
+    "epochs": 228,
+    "time_h": 6.3
+  },
+  {
+    "name": "YOLO11l (CIoU)",
+    "dir": "weights19",
+    "mAP50": 0.94361,
+    "mAP50-95": 0.76997,
+    "Precision": 0.95174,
+    "Recall": 0.92164,
+    "epochs": 192,
+    "time_h": 7.8
+  },
+  {
+    "name": "YOLOv8s",
+    "dir": "weights13",
+    "mAP50": 0.93994,
+    "mAP50-95": 0.76502,
+    "Precision": 0.95336,
+    "Recall": 0.92171,
+    "epochs": 210,
+    "time_h": 2.8
+  },
+  {
+    "name": "YOLO11s",
+    "dir": "weights14（yolo11s 未）",
+    "mAP50": 0.9281,
+    "mAP50-95": 0.75978,
+    "Precision": 0.94881,
+    "Recall": 0.90648,
+    "epochs": 217,
+    "time_h": 3.1
+  },
+  {
+    "name": "YOLOv12s",
+    "dir": "weights13（yolov12s 未）",
+    "mAP50": 0.92411,
+    "mAP50-95": 0.75106,
+    "Precision": 0.94377,
+    "Recall": 0.90724,
+    "epochs": 174,
+    "time_h": 4.1
+  },
+  {
+    "name": "YOLO11n (CIoU基线)",
+    "dir": "weights1（yolo11n 未）",
+    "mAP50": 0.9334,
+    "mAP50-95": 0.75079,
+    "Precision": 0.93936,
+    "Recall": 0.90793,
+    "epochs": 229,
+    "time_h": 1.3
+  },
+  {
+    "name": "YOLO11n + NWD",
+    "dir": "weights16",
+    "mAP50": 0.9292,
+    "mAP50-95": 0.74599,
+    "Precision": 0.94454,
+    "Recall": 0.90289,
+    "epochs": 300,
+    "time_h": 3.0
+  },
+  {
+    "name": "YOLO11n + BiFPN",
+    "dir": "weights18",
+    "mAP50": 0.91813,
+    "mAP50-95": 0.73645,
+    "Precision": 0.92718,
+    "Recall": 0.89323,
+    "epochs": 181,
+    "time_h": 1.9
+  },
+  {
+    "name": "YOLO11n + ADML",
+    "dir": "weights17",
+    "mAP50": 0.90566,
+    "mAP50-95": 0.72513,
+    "Precision": 0.91382,
+    "Recall": 0.87611,
+    "epochs": 232,
+    "time_h": 2.3
+  },
+  {
+    "name": "YOLO11s",
+    "dir": "weights14",
+    "mAP50": 0.84908,
+    "mAP50-95": 0.62108,
+    "Precision": 0.90384,
+    "Recall": 0.81268,
+    "epochs": 21,
+    "time_h": 9.4
+  }
+]

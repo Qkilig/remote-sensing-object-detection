@@ -1,0 +1,97 @@
+﻿weights : D:\Kilig\PycharmProjects\PythonProject23\model\weights (4)\weights\NBBOX模型优化成果\02_最终模型权重\expand_best.pt
+name    : expand
+sha256  : 087C3BF98536C9612BA773958ABCB8D2A29AE015F6BFFB3A1E6B487A894AD46A
+started : 2026-09-04 10:36:30
+########## [expand] METRICS (test) ##########
+权重:   D:\Kilig\PycharmProjects\PythonProject23\model\weights (4)\weights\NBBOX模型优化成果\02_最终模型权重\expand_best.pt
+数据集: D:\Kilig\PycharmProjects\PythonProject23\data2\data\dataset.yaml  (split=test)
+========================================================================
+Ultralytics 8.3.228  Python-3.13.5 torch-2.9.0+cpu CPU (13th Gen Intel Core(TM) i7-13700H)
+YOLO11m summary (fused): 126 layers, 20,049,307 parameters, 0 gradients, 67.8 GFLOPs
+[34m[1mval: [0mFast image access  (ping: 0.00.0 ms, read: 1142.4526.4 MB/s, size: 290.2 KB)
+
+[K[34m[1mval: [0mScanning D:\Kilig\PycharmProjects\PythonProject23\data\data\labels\test.cache... 256 images, 5 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 257/257 63.4Mit/s 0.0s
+[K[34m[1mval: [0mScanning D:\Kilig\PycharmProjects\PythonProject23\data\data\labels\test.cache... 256 images, 5 backgrounds, 0 corrupt: 100% ━━━━━━━━━━━━ 257/257 5.5Mit/s 0.0s
+
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 3% ──────────── 1/33 9.6s/it 2.9s<5:09
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 6% ╸─────────── 2/33 5.2s/it 5.4s<2:41
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 9% ━─────────── 3/33 3.9s/it 7.9s<1:57
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 12% ━─────────── 4/33 3.3s/it 10.3s<1:36
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 15% ━╸────────── 5/33 3.0s/it 12.8s<1:24
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 18% ━━────────── 6/33 2.8s/it 15.2s<1:15
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 21% ━━╸───────── 7/33 2.6s/it 17.5s<1:08
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 24% ━━╸───────── 8/33 2.3s/it 19.3s<58.3s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 27% ━━━───────── 9/33 2.1s/it 21.1s<51.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 30% ━━━╸──────── 10/33 2.0s/it 22.9s<46.5s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 33% ━━━━──────── 11/33 2.0s/it 24.7s<43.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 36% ━━━━──────── 12/33 1.9s/it 26.6s<40.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 39% ━━━━╸─────── 13/33 1.9s/it 28.4s<38.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 42% ━━━━━─────── 14/33 1.9s/it 30.3s<35.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 45% ━━━━━─────── 15/33 1.9s/it 32.1s<33.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 48% ━━━━━╸────── 16/33 1.9s/it 34.0s<31.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 52% ━━━━━━────── 17/33 1.9s/it 35.8s<29.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 55% ━━━━━━╸───── 18/33 1.9s/it 37.7s<28.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 58% ━━━━━━╸───── 19/33 1.9s/it 39.5s<25.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 61% ━━━━━━━───── 20/33 1.8s/it 41.3s<23.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 64% ━━━━━━━╸──── 21/33 1.9s/it 43.4s<22.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 67% ━━━━━━━━──── 22/33 1.9s/it 45.4s<21.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 70% ━━━━━━━━──── 23/33 1.9s/it 47.3s<19.2s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 73% ━━━━━━━━╸─── 24/33 2.0s/it 49.4s<17.7s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 76% ━━━━━━━━━─── 25/33 1.9s/it 51.3s<15.6s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 79% ━━━━━━━━━─── 26/33 2.0s/it 53.3s<13.8s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 82% ━━━━━━━━━╸── 27/33 2.0s/it 55.3s<11.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 85% ━━━━━━━━━━── 28/33 2.0s/it 57.4s<10.0s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 88% ━━━━━━━━━━╸─ 29/33 2.0s/it 59.4s<8.1s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 91% ━━━━━━━━━━╸─ 30/33 2.0s/it 1:01<5.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 94% ━━━━━━━━━━━─ 31/33 1.9s/it 1:03<3.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 97% ━━━━━━━━━━━╸ 32/33 1.9s/it 1:05<1.9s
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 33/33 2.0s/it 1:05
+[K                 Class     Images  Instances      Box(P          R      mAP50  mAP50-95): 100% ━━━━━━━━━━━━ 33/33 2.0s/it 1:05
+                   all        257       1604      0.957      0.916       0.98      0.825
+Speed: 0.6ms preprocess, 244.5ms inference, 0.0ms loss, 0.5ms postprocess per image
+Results saved to [1mD:\Kilig\PycharmProjects\PythonProject23\runs\detect\val22[0m
+
+【总体指标】
+  Precision (P): 0.9566
+  Recall    (R): 0.9155
+  mAP@50-95:     0.8251
+  mAP@50:        0.9799
+  mAP@75:        0.9609
+
+【各类指标】 (P / R / mAP50 / mAP50-95)
+  类别                  P        R    mAP50  mAP50-95
+  HM             0.8516   1.0000   0.9950    0.6965
+  LQS            0.9340   0.6667   0.9479    0.7366
+  QHS            0.9325   0.7216   0.8666    0.6588
+  MS             0.9645   0.7255   0.9412    0.6858
+  A2_C-130       0.9944   0.9574   0.9910    0.8700
+  A3_C-17        0.9312   1.0000   0.9950    0.7987
+  A4_C-5         1.0000   0.8175   0.9821    0.8966
+  A5_F-16        0.9709   1.0000   0.9950    0.8683
+  A7_E-3         0.9955   1.0000   0.9950    0.8936
+  A8_B-52        0.9353   1.0000   0.9950    0.8956
+  A9_P-3C        1.0000   0.9262   0.9898    0.8647
+  A10_B-1B       0.9452   1.0000   0.9950    0.9160
+  A11_E-8        1.0000   0.8273   0.9813    0.8914
+  A13_F-15       0.9782   0.9512   0.9929    0.8492
+  A14_KC-135     0.9875   0.8861   0.9897    0.8729
+  A15_F-22       0.9610   1.0000   0.9950    0.8055
+  A16_FA-18      0.9988   1.0000   0.9950    0.8553
+  A18_KC-10      0.8385   1.0000   0.9950    0.7960
+========================================================================
+########## [expand] COMPETITION SCORE ##########
+测试集: 257 张图, 1604 个真值目标, 匹配阈值 IoU>=0.5
+
+======================================================================
+expand ...
+  平均推理: 315.5 ms/张 -> S_t=0.0
+  最优阈值 conf=0.45: Recall=0.9370(S_r=83.2) 误检率=0.0880(S_f=82.4) -> 总分=70.98
+
+======================================================================
+【比赛总分排名】 (总分 = 3/7*S_r + 3/7*S_f + 1/7*S_t)
+  模型                          总分  conf   Recall      误检率    S_r    S_f    S_t    ms/张
+  expand                   70.98  0.45   0.9370   0.0880   83.2   82.4    0.0   315.5
+
+★ 比赛推荐: expand  (conf=0.45, 总分=70.98)
+总耗时 1.4 分钟
+########## ALL DONE ##########
